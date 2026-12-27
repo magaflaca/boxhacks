@@ -88,6 +88,29 @@ describe('api con disco local', () => {
     assert.equal((await box.request(`/${first.slug}`)).status, 404);
   });
 
+  test('cambia el enlace de un archivo ya subido', async () => {
+    const file = await (await put('/viaje.mp4?slug=antes', 'video', json)).json();
+    await put('/x.txt?slug=pillado', 'x');
+    const rename = (from, slug, token = file.token) => box.request(`/api/files/${from}`, {
+      method: 'PATCH', body: JSON.stringify({ slug }), headers: { ...json, authorization: `Bearer ${token}` },
+    });
+
+    assert.equal((await rename('antes', 'despues', 'x'.repeat(32))).status, 403);
+    assert.equal((await rename('antes', 'pillado')).status, 409);
+    assert.equal((await rename('antes', 'con.punto')).status, 400);
+    assert.equal((await rename('antes', undefined)).status, 400);
+    assert.equal(await (await box.request('/antes.mp4')).text(), 'video');
+
+    const renamed = await rename('antes', 'despues');
+    assert.equal(renamed.status, 200);
+    assert.equal((await renamed.json()).url, 'http://box.test/despues.mp4');
+    assert.equal(await (await box.request('/despues.mp4')).text(), 'video');
+    assert.equal((await box.request('/antes.mp4')).status, 404);
+
+    assert.equal((await (await rename('despues', 'Despues')).json()).slug, 'Despues');
+    assert.equal((await put('/otro.txt?slug=antes', 'y')).status, 201);
+  });
+
   test('no ejecuta html subido por usuarios', async () => {
     await put('/pagina.html?slug=pagina', '<script>alert(1)</script>');
     const response = await box.request('/pagina.html');

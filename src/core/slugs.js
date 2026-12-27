@@ -6,7 +6,7 @@ const RESERVED = new Set(['api', 'assets', 'favicon', 'robots', 'index', 'admin'
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 export function assertSlug(slug) {
-  if (!PATTERN.test(slug)) {
+  if (typeof slug !== 'string' || !PATTERN.test(slug)) {
     fail(400, 'bad_slug', 'El nombre admite de 2 a 48 letras, números, guiones y guiones bajos.');
   }
   if (RESERVED.has(slug.toLowerCase())) fail(409, 'slug_taken', 'Ese nombre está reservado.');

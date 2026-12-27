@@ -7,6 +7,7 @@ const TOUCH_INTERVAL_MS = 60_000;
 const AUTO_SLUG_ATTEMPTS = 6;
 
 const now = () => Date.now();
+const slugTaken = (slug) => fail(409, 'slug_taken', `El nombre "${slug}" ya está en uso.`);
 
 function cleanName(raw) {
   const name = basename(String(raw || '').replace(/\\/g, '/')).replace(/[\x00-\x1f"]/g, '').trim();
@@ -35,7 +36,7 @@ export function createLibrary({ files, spool, drive, publicUrl, log }) {
 
   async function assertAvailable(slug) {
     assertSlug(slug);
-    if (!(await release(slug))) fail(409, 'slug_taken', `El nombre "${slug}" ya está en uso.`);
+    if (!(await release(slug))) slugTaken(slug);
   }
 
   async function register({ storageId, size, filename, slug, ttlSeconds, owner }) {
@@ -50,7 +51,7 @@ export function createLibrary({ files, spool, drive, publicUrl, log }) {
 
     if (slug) {
       await assertAvailable(slug);
-      if (!files.insert({ ...row, slug })) fail(409, 'slug_taken', `El nombre "${slug}" ya está en uso.`);
+      if (!files.insert({ ...row, slug })) slugTaken(slug);
       return files.bySlug(slug);
     }
     for (let attempt = 0; attempt < AUTO_SLUG_ATTEMPTS; attempt++) {
@@ -58,6 +59,14 @@ export function createLibrary({ files, spool, drive, publicUrl, log }) {
       if (files.insert({ ...row, slug: candidate })) return files.bySlug(candidate);
     }
     fail(503, 'slug_exhausted', 'No se pudo generar un nombre libre. Inténtalo de nuevo.');
+  }
+
+  async function rename(file, slug) {
+    assertSlug(slug);
+    const onlyCaseChanges = slug.toLowerCase() === file.slug.toLowerCase();
+    if (!onlyCaseChanges) await assertAvailable(slug);
+    if (!files.rename(file.storage_id, slug)) slugTaken(slug);
+    return files.bySlug(slug);
   }
 
   function find(requested) {
@@ -86,5 +95,5 @@ export function createLibrary({ files, spool, drive, publicUrl, log }) {
     };
   }
 
-  return { register, assertAvailable, find, touch, ownedBy, destroy, present };
+  return { register, rename, assertAvailable, find, touch, ownedBy, destroy, present };
 }

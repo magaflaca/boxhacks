@@ -63,6 +63,7 @@ navegador). Enviándolo como `Authorization: Bearer <token>` las siguientes subi
 | `GET /<nombre>` | Descarga. Admite `Range` y `?dl` para forzar la descarga. |
 | `GET /api/files` | Lista los archivos del token. |
 | `GET /api/files/<nombre>` | Datos de un archivo. |
+| `PATCH /api/files/<nombre>` | Cambia el nombre del enlace con JSON `{"slug": "nuevo"}` (solo su token). El enlace anterior deja de funcionar. |
 | `DELETE /api/files/<nombre>` | Lo borra (solo su token). |
 | `GET /api/slugs/<nombre>` | Indica si un nombre está libre. |
 | `POST /api/uploads` | Abre una subida troceada. JSON `{name, size, slug?, expires?}`; responde `{id, chunk_bytes, chunks, upload_url}`. |

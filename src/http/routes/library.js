@@ -1,11 +1,18 @@
 import { fail } from '../../core/errors.js';
 import { DEFAULT_EXPIRY, EXPIRY_OPTIONS } from '../../core/expiry.js';
+import { readJson } from '../body.js';
 import { identify } from '../identity.js';
 import { send, sendJson } from '../respond.js';
 
 export function registerLibraryRoutes(router, { library, config }) {
   function requireFile(slug) {
     return library.find(slug) || fail(404, 'not_found', 'Ese archivo no existe o ya caducó.');
+  }
+
+  function requireOwned(req, slug) {
+    const file = requireFile(slug);
+    if (identify(req)?.owner !== file.owner) fail(403, 'not_owner', 'Solo quien subió el archivo puede cambiarlo o borrarlo.');
+    return file;
   }
 
   router.on('GET', '/api/config', ({ res }) => {
@@ -27,10 +34,13 @@ export function registerLibraryRoutes(router, { library, config }) {
     sendJson(res, 200, library.present(requireFile(params.slug)));
   });
 
+  router.on('PATCH', '/api/files/:slug', async ({ req, res, params }) => {
+    const { slug } = await readJson(req);
+    sendJson(res, 200, library.present(await library.rename(requireOwned(req, params.slug), slug)));
+  });
+
   router.on('DELETE', '/api/files/:slug', async ({ req, res, params }) => {
-    const file = requireFile(params.slug);
-    if (identify(req)?.owner !== file.owner) fail(403, 'not_owner', 'Solo quien subió el archivo puede borrarlo.');
-    await library.destroy(file);
+    await library.destroy(requireOwned(req, params.slug));
     send(res, 204);
   });
 
