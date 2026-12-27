@@ -13,6 +13,10 @@ export const api = {
   config: () => request('/api/config'),
   myFiles: async () => (await request('/api/files')).files,
   remove: (slug) => request(`/api/files/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
+  rename: (slug, next) => request(`/api/files/${encodeURIComponent(slug)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ slug: next }),
+  }),
   checkSlug: (slug) => request(`/api/slugs/${encodeURIComponent(slug)}`),
   script: async () => (await fetch('/box.py')).text(),
   upload: (file, options) => chunkedUpload(file, { ...options, request }),

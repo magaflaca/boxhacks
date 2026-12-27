@@ -3,7 +3,8 @@ import { el } from '../lib/dom.js';
 import { bareUrl, bytes, timeLeft } from '../lib/format.js';
 import { play } from '../lib/sound.js';
 import { icon } from '../pixel/icons.js';
-import { copyButton, copyText, fileRow, flashCopied, iconButton } from './row.js';
+import { createRenameForm } from './rename-form.js';
+import { copyButton, copyText, editRow, fileRow, flashCopied, iconButton } from './row.js';
 
 const CONFIRM_MS = 2600;
 const REFRESH_MS = 60_000;
@@ -12,6 +13,7 @@ const COLLAPSED_COUNT = 12;
 export function mountLibrary({ section, list, copyAll, more }) {
   let files = [];
   let expanded = false;
+  let editing = null;
 
   const describe = (file) => `${bytes(file.size)} · ${timeLeft(file.expires_at)} · ${file.name}`;
 
@@ -36,13 +38,37 @@ export function mountLibrary({ section, list, copyAll, more }) {
     return button;
   }
 
+  function stopEditing() {
+    editing = null;
+    render();
+  }
+
+  function startEditing(file) {
+    const form = createRenameForm(file, {
+      onClose: stopEditing,
+      async onRenamed(renamed) {
+        play('done');
+        editing = null;
+        await refresh(renamed.slug);
+      },
+    });
+    editing = { slug: file.slug, node: editRow({ mime: file.mime, form: form.node }) };
+    render();
+    form.focus();
+  }
+
   function rowFor(file, freshSlug) {
+    if (editing?.slug === file.slug) return editing.node;
     const link = el('a', { href: file.url, target: '_blank', rel: 'noopener' }, bareUrl(file.url));
     const row = fileRow({
       mime: file.mime,
       title: link,
       meta: describe(file),
-      actions: [copyButton(file.url), deleteButton(file)],
+      actions: [
+        copyButton(file.url),
+        iconButton('pencil', 'Cambiar enlace', () => startEditing(file)),
+        deleteButton(file),
+      ],
     });
     row.node.title = file.name;
     if (file.slug === freshSlug) row.node.classList.add('is-fresh');
@@ -57,7 +83,9 @@ export function mountLibrary({ section, list, copyAll, more }) {
     copyAll.hidden = files.length < 2;
     more.hidden = hiddenCount === 0;
     more.textContent = expanded ? 'Ver menos' : `Ver ${hiddenCount} más`;
+    const focused = document.activeElement;
     list.replaceChildren(...shown.map((file) => rowFor(file, freshSlug)));
+    if (editing?.node.contains(focused)) focused.focus();
   }
 
   async function refresh(freshSlug) {

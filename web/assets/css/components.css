@@ -323,7 +323,7 @@
 
 .rows-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
   gap: 0 44px;
 }
 
@@ -335,6 +335,25 @@
 .row-actions {
   display: flex;
   gap: 2px;
+}
+
+.rename {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 3px 0;
+}
+
+.rename-foot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rename .slug-status {
+  flex: 1;
+  margin: 0;
 }
 
 .row.is-failed .row-meta {
@@ -561,6 +580,18 @@
 }
 
 @media (max-width: 480px) {
+  .rows-grid .row {
+    column-gap: 10px;
+  }
+
+  .rows-grid .row-actions {
+    gap: 0;
+  }
+
+  .rows-grid .icon-button {
+    width: 29px;
+  }
+
   .page {
     padding-top: 28px;
   }

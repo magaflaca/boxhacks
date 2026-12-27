@@ -5,16 +5,22 @@ const COPIED_MS = 1400;
 
 export const COPIED_EVENT = 'box:copied';
 
+const kindIcon = (mime) => el('span', { class: 'row-icon' }, icon(fileKind(mime), { scale: 2 }));
+
 export function fileRow({ mime, title, meta, actions = [] }) {
   const metaLine = el('span', { class: 'row-meta' }, meta);
   const node = el('li', { class: 'row' },
-    el('span', { class: 'row-icon' }, icon(fileKind(mime), { scale: 2 })),
+    kindIcon(mime),
     el('span', { class: 'row-main' }, el('span', { class: 'row-title' }, title), metaLine),
     el('span', { class: 'row-actions' }, ...actions));
   return { node, setMeta: (text) => (metaLine.textContent = text) };
 }
 
-export function iconButton(name, label, onClick) {
+export function editRow({ mime, form }) {
+  return el('li', { class: 'row is-editing' }, kindIcon(mime), form);
+}
+
+export function iconButton(name, label, onClick = () => {}) {
   return el('button', { class: 'icon-button', type: 'button', 'aria-label': label, title: label, onclick: onClick }, icon(name));
 }
 
