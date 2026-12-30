@@ -13,9 +13,13 @@ export const api = {
   config: () => request('/api/config'),
   myFiles: async () => (await request('/api/files')).files,
   remove: (slug) => request(`/api/files/${encodeURIComponent(slug)}`, { method: 'DELETE' }),
-  rename: (slug, next) => request(`/api/files/${encodeURIComponent(slug)}`, {
+  edit: (slug, changes) => request(`/api/files/${encodeURIComponent(slug)}`, {
     method: 'PATCH',
-    body: JSON.stringify({ slug: next }),
+    body: JSON.stringify(changes),
+  }),
+  unlock: (slug, password) => request(`/api/files/${encodeURIComponent(slug)}/unlock`, {
+    method: 'POST',
+    body: JSON.stringify({ password }),
   }),
   checkSlug: (slug) => request(`/api/slugs/${encodeURIComponent(slug)}`),
   script: async () => (await fetch('/box.py')).text(),

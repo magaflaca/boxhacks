@@ -171,7 +171,7 @@
 .options {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px 20px;
+  gap: 6px 20px;
   margin-top: 30px;
 }
 
@@ -184,6 +184,10 @@
 
 .field-grow {
   flex: 1 1 236px;
+}
+
+.field-full {
+  flex: 1 1 100%;
 }
 
 .field-label {
@@ -237,6 +241,35 @@
 
 .slug-status[data-state="bad"] {
   color: var(--danger);
+}
+
+.password-box {
+  padding-right: 4px;
+}
+
+.password-lock {
+  margin-right: 9px;
+}
+
+.password-box input:disabled {
+  cursor: inherit;
+}
+
+.password-box.is-wrong {
+  --edge: var(--danger);
+  animation: shake 0.3s steps(4);
+}
+
+.field-toggle {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 100%;
+  flex: none;
+}
+
+.field-toggle:hover {
+  background: var(--surface-sunk);
 }
 
 .segmented {
@@ -337,23 +370,37 @@
   gap: 2px;
 }
 
-.rename {
+.edit-form {
   grid-column: 2 / -1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
   padding: 6px 3px 0;
 }
 
-.rename-foot {
+.edit-foot {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 2px;
 }
 
-.rename .slug-status {
-  flex: 1;
+.edit-foot .text-button {
+  margin-right: auto;
+}
+
+.edit-form .slug-status {
   margin: 0;
+}
+
+.edit-form .slug-status:empty {
+  display: none;
+}
+
+.row-lock {
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: -1px;
 }
 
 .row.is-failed .row-meta {
@@ -546,6 +593,33 @@
   margin: 0;
 }
 
+.locked-intro {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.locked-intro strong {
+  overflow-wrap: anywhere;
+}
+
+.locked-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  width: 100%;
+}
+
+.locked-entry .password-box {
+  flex: 1 1 220px;
+}
+
+.locked-entry .button {
+  height: 36px;
+  margin: 0;
+  padding: 0 18px;
+}
+
 .button {
   --fill: var(--tint-mint);
   margin-top: 8px;
@@ -576,6 +650,12 @@
 
   .layout-side .section {
     margin-top: 90px;
+  }
+}
+
+@media (max-width: 620px) {
+  .field-full {
+    margin-top: 14px;
   }
 }
 

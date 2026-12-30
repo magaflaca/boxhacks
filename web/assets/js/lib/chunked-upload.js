@@ -11,7 +11,7 @@ function failure(xhr, fallback) {
   }
 }
 
-export function chunkedUpload(file, { request, slug, expires, onProgress }) {
+export function chunkedUpload(file, { request, slug, expires, password, onProgress }) {
   const requests = new Set();
   const sent = new Map();
   let session;
@@ -70,7 +70,7 @@ export function chunkedUpload(file, { request, slug, expires, onProgress }) {
   const done = (async () => {
     session = await request('/api/uploads', {
       method: 'POST',
-      body: JSON.stringify({ name: file.name, size: file.size, slug, expires }),
+      body: JSON.stringify({ name: file.name, size: file.size, slug, expires, password }),
     });
     try {
       await sendAll();

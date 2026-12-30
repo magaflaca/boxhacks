@@ -24,7 +24,13 @@ $('#slug-prefix').textContent = `${bareUrl(settings.public_url)}/`;
 mountTerminal($('#snippets'), settings.public_url);
 
 const options = mountOptions(
-  { slugInput: $('#slug'), slugStatus: $('#slug-status'), expiryGroup: $('#expiry') },
+  {
+    slugInput: $('#slug'),
+    slugStatus: $('#slug-status'),
+    expiryGroup: $('#expiry'),
+    passwordSlot: $('#password-slot'),
+    passwordStatus: $('#password-status'),
+  },
   settings,
 );
 const library = mountLibrary({
@@ -53,8 +59,9 @@ const uploader = mountUploader($('#queue'), {
 mountDropzone({ zone, input: $('#file-input') }, {
   onHover: (active) => mascot.setMood(active ? 'hungry' : busy ? 'eating' : 'idle'),
   onFiles(files) {
+    if (!options.accept()) return play('error');
     play('drop');
     uploader.enqueue(files, options.read());
-    options.clearSlug();
+    options.reset();
   },
 });

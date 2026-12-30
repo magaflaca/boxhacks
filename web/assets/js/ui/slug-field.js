@@ -1,18 +1,12 @@
 import { api } from '../lib/api.js';
 import { debounce } from '../lib/dom.js';
-import { icon } from '../pixel/icons.js';
-
-const MARKS = { ok: 'check', bad: 'cross' };
+import { createStatus } from './status.js';
 
 export function mountSlugField(input, status, { current = '' } = {}) {
+  const { show } = createStatus(status);
   let turn = 0;
 
   const value = () => input.value.trim();
-
-  function show(state, message = '') {
-    status.dataset.state = state;
-    status.replaceChildren(...(MARKS[state] ? [icon(MARKS[state], { scale: 1 })] : []), message);
-  }
 
   const verify = debounce(async (slug, asked) => {
     if (asked !== turn) return;

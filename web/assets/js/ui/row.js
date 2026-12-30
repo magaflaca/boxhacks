@@ -7,13 +7,16 @@ export const COPIED_EVENT = 'box:copied';
 
 const kindIcon = (mime) => el('span', { class: 'row-icon' }, icon(fileKind(mime), { scale: 2 }));
 
-export function fileRow({ mime, title, meta, actions = [] }) {
-  const metaLine = el('span', { class: 'row-meta' }, meta);
+const lockMark = () => el('span', { class: 'row-lock', title: 'Con contraseña' }, icon('lock', { scale: 1, label: 'Con contraseña' }));
+
+export function fileRow({ mime, title, meta, locked = false, actions = [] }) {
+  const metaText = el('span', {}, meta);
   const node = el('li', { class: 'row' },
     kindIcon(mime),
-    el('span', { class: 'row-main' }, el('span', { class: 'row-title' }, title), metaLine),
+    el('span', { class: 'row-main' }, el('span', { class: 'row-title' }, title),
+      el('span', { class: 'row-meta' }, locked && lockMark(), metaText)),
     el('span', { class: 'row-actions' }, ...actions));
-  return { node, setMeta: (text) => (metaLine.textContent = text) };
+  return { node, setMeta: (text) => (metaText.textContent = text) };
 }
 
 export function editRow({ mime, form }) {

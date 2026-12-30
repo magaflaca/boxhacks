@@ -49,6 +49,11 @@
             <span class="field-label" id="expiry-label">caduca en</span>
             <div class="segmented" id="expiry" role="radiogroup" aria-labelledby="expiry-label"></div>
           </div>
+          <div class="field field-full">
+            <span class="field-label">contraseña</span>
+            <span id="password-slot"></span>
+            <span class="slug-status" id="password-status" aria-live="polite"></span>
+          </div>
         </form>
 
         <ul class="rows" id="queue" aria-live="polite"></ul>
@@ -61,6 +66,7 @@
           <p class="note">
             Cada subida devuelve un token en la cabecera <code>X-Box-Token</code>. Envíalo como
             <code>Authorization: Bearer</code> para listar tus archivos en <code>/api/files</code> o borrarlos con <code>DELETE</code>.
+            Los que tienen contraseña se descargan con <code>curl -u :clave</code>.
           </p>
         </section>
       </aside>

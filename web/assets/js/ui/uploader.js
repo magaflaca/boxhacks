@@ -19,6 +19,7 @@ export function mountUploader(list, { onDone, onActivity }) {
     const row = fileRow({
       mime: file.type,
       title: file.name,
+      locked: Boolean(options.password),
       meta: `${bytes(file.size)} · en cola`,
       actions: [iconButton('cross', 'Cancelar', () => job.cancel())],
     });
@@ -68,10 +69,10 @@ export function mountUploader(list, { onDone, onActivity }) {
     while (running < PARALLEL && waiting.length) run(waiting.shift());
   }
 
-  function enqueue(files, { slug, expires }) {
+  function enqueue(files, { slug, ...shared }) {
     files.forEach((file, index) => {
       const numbered = slug && index ? `${slug}-${index + 1}` : slug;
-      const job = createJob(file, { slug: numbered, expires });
+      const job = createJob(file, { ...shared, slug: numbered });
       waiting.push(job);
       list.append(job.row.node);
     });

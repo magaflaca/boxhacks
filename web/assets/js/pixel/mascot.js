@@ -42,6 +42,14 @@ const PARTS = {
   smile: { 9: '.ogppgmggmgppgo.', 10: '.ogggggmmgggggo.' },
   open: { 9: '.ogppgmmmmgppgo.', 10: '.oggggmttmggggo.', 11: '.odggggmmggggdo.' },
   frown: { 10: '.oggggmggmggggo.' },
+  cover: {
+    6: '.oggooggggooggo.',
+    7: '.ogoddoggoddogo.',
+    8: '.ogoddoggoddogo.',
+    9: '.ogoddommoddogo.',
+    10: '.oggddggggddggo.',
+    11: '.odgddggggddgdo.',
+  },
   droop: { 6: '.oggggggggggggo.', 7: '.oggweggggweggo.' },
 };
 
@@ -53,6 +61,7 @@ const MOODS = {
   eating: { frames: [frame('open'), frame(), frame('open', 'step'), frame('wiggle')], every: 200 },
   happy: { frames: [frame('smile'), frame('smile', 'wiggle', 'step')], every: 220, lasts: 2600 },
   sad: { frames: [frame('frown', 'droop')], every: 600, lasts: 3200 },
+  shy: { frames: [frame('cover'), frame('cover'), frame('cover', 'wiggle')], every: 480 },
   asleep: { frames: [frame('blink')], every: 900 },
 };
 

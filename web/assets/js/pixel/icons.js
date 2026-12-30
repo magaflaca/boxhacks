@@ -18,7 +18,48 @@ const SHEET = [
 const sheetWith = (firstRow, inner) =>
   patchRows(SHEET, Object.fromEntries(inner.map((cells, i) => [firstRow + i, `.#${cells}#.`])));
 
+const PADLOCK_BODY = [
+  '.##########.',
+  '.#++++++++#.',
+  '.#+++##+++#.',
+  '.#+++##+++#.',
+  '.#++++++++#.',
+  '.##########.',
+];
+
 const ICONS = {
+  lock: [
+    '............',
+    '...######...',
+    '..##....##..',
+    '..#......#..',
+    '..#......#..',
+    ...PADLOCK_BODY,
+    '............',
+  ],
+  unlock: [
+    '...######...',
+    '..##....##..',
+    '..#......#..',
+    '..#......#..',
+    '.........#..',
+    ...PADLOCK_BODY,
+    '............',
+  ],
+  eyeClosed: [
+    '............',
+    '............',
+    '............',
+    '#..........#',
+    '##........##',
+    '.##......##.',
+    '..########..',
+    '.#..#..#..#.',
+    '#...#..#...#',
+    '............',
+    '............',
+    '............',
+  ],
   upload: [
     '.....##.....',
     '....####....',
@@ -202,12 +243,14 @@ const TINTS = {
   video: 'var(--tint-lilac)',
   audio: 'var(--tint-butter)',
   archive: 'var(--tint-peach)',
+  lock: 'var(--gold)',
+  unlock: 'var(--gold)',
 };
 
 const ARCHIVES = /(zip|x-7z-compressed|vnd\.rar|gzip|x-tar)$/;
 
-export function icon(name, { scale = 2, tint = TINTS[name] ?? 'var(--tint-mint)' } = {}) {
-  return pixelSvg(ICONS[name], { '#': 'var(--line)', '+': tint }, { scale });
+export function icon(name, { scale = 2, label, tint = TINTS[name] ?? 'var(--tint-mint)' } = {}) {
+  return pixelSvg(ICONS[name], { '#': 'var(--line)', '+': tint }, { scale, label });
 }
 
 export function fileKind(mime = '') {

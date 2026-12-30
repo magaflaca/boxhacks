@@ -6,6 +6,7 @@ const EXAMPLES = (origin) => [
   ['Subir y recibir el enlace', `curl -T video.mp4 ${origin}`],
   ['Elegir nombre y caducidad', `curl -F slug=demo -F expires=1d -F file=@video.mp4 ${origin}`],
   ['Respuesta completa en JSON', `curl -H "Accept: application/json" -T foto.png ${origin}`],
+  ['Subir con contraseña', `curl -H "X-Box-Password: clave" -T video.mp4 ${origin}`],
   ['Desde Python', `requests.put("${origin}/foto.png", data=open("foto.png", "rb")).text`],
 ];
 

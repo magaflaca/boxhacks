@@ -3,7 +3,7 @@ import { el } from '../lib/dom.js';
 import { bareUrl, bytes, timeLeft } from '../lib/format.js';
 import { play } from '../lib/sound.js';
 import { icon } from '../pixel/icons.js';
-import { createRenameForm } from './rename-form.js';
+import { createEditForm } from './edit-form.js';
 import { copyButton, copyText, editRow, fileRow, flashCopied, iconButton } from './row.js';
 
 const CONFIRM_MS = 2600;
@@ -44,12 +44,12 @@ export function mountLibrary({ section, list, copyAll, more }) {
   }
 
   function startEditing(file) {
-    const form = createRenameForm(file, {
+    const form = createEditForm(file, {
       onClose: stopEditing,
-      async onRenamed(renamed) {
+      async onSaved(saved) {
         play('done');
         editing = null;
-        await refresh(renamed.slug);
+        await refresh(saved.slug);
       },
     });
     editing = { slug: file.slug, node: editRow({ mime: file.mime, form: form.node }) };
@@ -64,9 +64,10 @@ export function mountLibrary({ section, list, copyAll, more }) {
       mime: file.mime,
       title: link,
       meta: describe(file),
+      locked: file.protected,
       actions: [
         copyButton(file.url),
-        iconButton('pencil', 'Cambiar enlace', () => startEditing(file)),
+        iconButton('pencil', 'Editar enlace y contraseña', () => startEditing(file)),
         deleteButton(file),
       ],
     });

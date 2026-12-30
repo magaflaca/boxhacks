@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#8fd9ab">
+  <meta name="robots" content="noindex">
+  <title>Archivo protegido - boxhacks</title>
+  <script src="/assets/js/theme-boot.js"></script>
+  <link rel="stylesheet" href="/assets/css/tokens.css">
+  <link rel="stylesheet" href="/assets/css/base.css">
+  <link rel="stylesheet" href="/assets/css/scene.css">
+  <link rel="stylesheet" href="/assets/css/components.css">
+  <script type="module" src="/assets/js/locked.js"></script>
+</head>
+<body>
+  <div class="sky" id="sky" aria-hidden="true"></div>
+
+  <main class="page page-centered">
+    <header class="masthead">
+      <a class="logo" id="logo" href="/"></a>
+      <div class="masthead-actions">
+        <button class="icon-button" id="sound-toggle" type="button"></button>
+        <button class="icon-button" id="theme-toggle" type="button"></button>
+      </div>
+    </header>
+    <form class="box missing locked" id="unlock">
+      <span class="mascot" id="mascot" aria-hidden="true"></span>
+      <h1 class="section-title" data-pixel="archivo protegido"></h1>
+      <div class="locked-intro">
+        <span class="locked-icon" id="lock-icon" aria-hidden="true"></span>
+        <p id="unlock-text">Escribe la contraseña para abrir <strong id="file-name"></strong></p>
+      </div>
+      <div class="locked-entry" id="unlock-entry">
+        <button class="box button" id="unlock-button" type="submit">Abrir</button>
+      </div>
+      <span class="slug-status" id="unlock-status" role="status"></span>
+    </form>
+  </main>
+
+  <div class="ground" id="ground" aria-hidden="true"></div>
+</body>
+</html>
