@@ -5,13 +5,16 @@ Uso:
     python box.py video.mp4
     python box.py foto.png notas.txt --expires 1d
     python box.py video.mp4 --slug mi-video
+    python box.py video.mp4 --password -
 
+Con --password - la contrasena se pide sin mostrarla ni dejarla en el historial.
 Imprime un enlace por archivo. El token se guarda en ~/.boxhacks-token para
 que tus subidas queden agrupadas; tambien se puede pasar en BOX_TOKEN.
 Solo usa la biblioteca estandar de Python 3.8 o superior.
 """
 
 import argparse
+import getpass
 import json
 import os
 import sys
@@ -111,12 +114,12 @@ def send_chunk(path, session, index, progress):
             time.sleep(2 ** attempt)
 
 
-def upload(path, slug, expires, token):
+def upload(path, slug, expires, password, token):
     size = path.stat().st_size
     if size == 0:
         raise BoxError("el archivo esta vacio")
 
-    payload = {"name": path.name, "size": size, "expires": expires, "slug": slug}
+    payload = {"name": path.name, "size": size, "expires": expires, "slug": slug, "password": password}
     headers, session = call("POST", f"{BASE_URL}/api/uploads", token=token, payload=payload)
     token = token or headers.get("X-Box-Token")
 
@@ -143,16 +146,18 @@ def main():
     parser.add_argument("files", nargs="+", type=Path, help="archivos a subir")
     parser.add_argument("--slug", help="nombre del enlace (solo con un archivo)")
     parser.add_argument("--expires", default="3d", help="caducidad: 30m, 12h, 3d... hasta 7d")
+    parser.add_argument("--password", help="contrasena para abrir el archivo; - para escribirla oculta")
     args = parser.parse_args()
 
     if args.slug and len(args.files) > 1:
         parser.error("--slug solo vale para un archivo")
 
+    password = getpass.getpass("Contrasena: ") if args.password == "-" else args.password
     token = load_token()
     failed = False
     for path in args.files:
         try:
-            url, new_token = upload(path, args.slug, args.expires, token)
+            url, new_token = upload(path, args.slug, args.expires, password, token)
         except (BoxError, OSError) as error:
             print(f"error con {path}: {error}", file=sys.stderr)
             failed = True
