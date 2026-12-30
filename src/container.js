@@ -26,7 +26,7 @@ export function createContainer({ config, createDrive, log = console }) {
   const intake = createIntake({ spool, library, sync });
   const chunked = createChunkedUploads({ spool, intake, chunkBytes: config.chunkBytes });
   const reader = createReader({ spool, drive, masterKey });
-  const app = createApp({ config, library, intake, chunked, reader, log });
+  const app = createApp({ config, library, intake, chunked, reader, masterKey, log });
 
   async function start() {
     await spool.removeOrphans(files.storageIds());

@@ -4,6 +4,7 @@ import { servedType } from '../../core/mime.js';
 import { parseRange } from '../range.js';
 
 const MAX_CACHE_SECONDS = 3600;
+const PRIVATE = { 'cache-control': 'private, no-store' };
 const SANDBOX = "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'";
 
 const acceptsHtml = (req) => (req.headers.accept || '').includes('text/html');
@@ -13,12 +14,19 @@ function disposition(file, inline) {
   return `${inline ? 'inline' : 'attachment'}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(file.name)}`;
 }
 
-export function registerDownloadRoutes(router, { library, reader, serveStatic }) {
+export function registerDownloadRoutes(router, { library, access, reader, serveStatic }) {
   async function download({ req, res, url, params }) {
     const file = library.find(params.name);
     if (!file) {
       if (acceptsHtml(req)) return serveStatic(req, res, '404.html', 404);
       fail(404, 'not_found', 'Ese archivo no existe o ya caducó.');
+    }
+
+    try {
+      await access.authorize(req, file);
+    } catch (error) {
+      if (error.status === 401 && acceptsHtml(req)) return serveStatic(req, res, 'locked.html', 401);
+      throw error;
     }
 
     const etag = `"${file.storage_id}"`;
@@ -29,8 +37,10 @@ export function registerDownloadRoutes(router, { library, reader, serveStatic })
       'content-type': type,
       'content-disposition': disposition(file, inline && !url.searchParams.has('dl')),
       'accept-ranges': 'bytes',
-      'cache-control': `public, max-age=${Math.min(secondsLeft, MAX_CACHE_SECONDS)}`,
-      'access-control-allow-origin': '*',
+      ...(file.password_hash ? PRIVATE : {
+        'cache-control': `public, max-age=${Math.min(secondsLeft, MAX_CACHE_SECONDS)}`,
+        'access-control-allow-origin': '*',
+      }),
       'x-content-type-options': 'nosniff',
       'content-security-policy': SANDBOX,
     };

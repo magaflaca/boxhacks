@@ -1,3 +1,4 @@
+import { createFileAccess } from './access.js';
 import { createRateLimit } from './rate-limit.js';
 import { sendError } from './respond.js';
 import { createRouter } from './router.js';
@@ -10,15 +11,19 @@ import { createUploadReplies } from './upload-replies.js';
 
 const ABORTED = new Set(['ERR_STREAM_PREMATURE_CLOSE', 'ECONNRESET', 'ABORT_ERR']);
 
-export function createApp({ config, library, intake, chunked, reader, log }) {
+const uploadLimit = ({ uploadsPerHour }) => ({
+  max: uploadsPerHour,
+  windowMs: 60 * 60_000,
+  message: 'Demasiadas subidas. Espera un rato.',
+});
+
+export function createApp({ config, library, intake, chunked, reader, masterKey, log }) {
   const router = createRouter();
   const serveStatic = createStatic(config.webDir);
-  const replies = createUploadReplies({
-    library,
-    limit: createRateLimit(config.uploadsPerHour),
-    secureCookies: config.publicUrl.startsWith('https://'),
-  });
-  const deps = { config, library, intake, chunked, reader, replies, serveStatic };
+  const secureCookies = config.publicUrl.startsWith('https://');
+  const access = createFileAccess({ masterKey, secureCookies });
+  const replies = createUploadReplies({ library, limit: createRateLimit(uploadLimit(config)), secureCookies });
+  const deps = { config, library, intake, chunked, reader, access, replies, serveStatic };
 
   router.on('GET', '/', ({ req, res }) => serveStatic(req, res, 'index.html'));
   router.on('GET', '/assets/*', ({ req, res, params }) => serveStatic(req, res, `assets/${params.rest}`));

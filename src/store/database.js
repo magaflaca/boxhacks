@@ -21,10 +21,20 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
 
+const LATER_COLUMNS = { password_hash: 'TEXT' };
+
+function addMissingColumns(db) {
+  const present = new Set(db.prepare('PRAGMA table_info(files)').all().map((column) => column.name));
+  for (const [name, type] of Object.entries(LATER_COLUMNS)) {
+    if (!present.has(name)) db.exec(`ALTER TABLE files ADD COLUMN ${name} ${type}`);
+  }
+}
+
 export function openDatabase(path) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
   db.exec(SCHEMA);
+  addMissingColumns(db);
   return db;
 }
 

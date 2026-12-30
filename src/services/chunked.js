@@ -17,14 +17,14 @@ export function createChunkedUploads({ spool, intake, chunkBytes }) {
     return session;
   }
 
-  async function open({ name, size, slug, expires, owner }) {
+  async function open({ name, size, slug, expires, password, owner }) {
     if (!Number.isSafeInteger(size) || size <= 0) fail(400, 'bad_size', 'Indica el tamaño del archivo en bytes.');
-    const ttlSeconds = await intake.prepare({ slug, expires, declaredBytes: size });
+    const prepared = await intake.prepare({ slug, expires, password, declaredBytes: size });
     const id = randomBytes(18).toString('base64url');
     const chunks = Math.ceil(size / chunkBytes);
     sessions.set(id, {
       storageId: await spool.allocate(),
-      details: { filename: name, slug, ttlSeconds, owner },
+      details: { ...prepared, filename: name, owner },
       owner, size, chunks,
       received: new Set(),
       touchedAt: Date.now(),

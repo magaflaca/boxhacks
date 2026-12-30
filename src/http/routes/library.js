@@ -1,10 +1,12 @@
 import { fail } from '../../core/errors.js';
 import { DEFAULT_EXPIRY, EXPIRY_OPTIONS } from '../../core/expiry.js';
+import { servedType } from '../../core/mime.js';
+import { MIN_LENGTH } from '../../core/passwords.js';
 import { readJson } from '../body.js';
 import { identify } from '../identity.js';
 import { send, sendJson } from '../respond.js';
 
-export function registerLibraryRoutes(router, { library, config }) {
+export function registerLibraryRoutes(router, { library, access, config }) {
   function requireFile(slug) {
     return library.find(slug) || fail(404, 'not_found', 'Ese archivo no existe o ya caducó.');
   }
@@ -21,6 +23,7 @@ export function registerLibraryRoutes(router, { library, config }) {
       max_bytes: config.maxFileBytes,
       expiry_options: EXPIRY_OPTIONS,
       default_expiry: DEFAULT_EXPIRY,
+      password_min: MIN_LENGTH,
     });
   });
 
@@ -30,13 +33,22 @@ export function registerLibraryRoutes(router, { library, config }) {
     sendJson(res, 200, { files });
   });
 
-  router.on('GET', '/api/files/:slug', ({ res, params }) => {
-    sendJson(res, 200, library.present(requireFile(params.slug)));
+  router.on('GET', '/api/files/:slug', async ({ req, res, params }) => {
+    const file = requireFile(params.slug);
+    if (identify(req)?.owner !== file.owner) await access.authorize(req, file);
+    sendJson(res, 200, library.present(file));
   });
 
   router.on('PATCH', '/api/files/:slug', async ({ req, res, params }) => {
-    const { slug } = await readJson(req);
-    sendJson(res, 200, library.present(await library.rename(requireOwned(req, params.slug), slug)));
+    const { slug, password } = await readJson(req);
+    sendJson(res, 200, library.present(await library.edit(requireOwned(req, params.slug), { slug, password })));
+  });
+
+  router.on('POST', '/api/files/:slug/unlock', async ({ req, res, params }) => {
+    const { password } = await readJson(req);
+    const file = requireFile(params.slug);
+    const headers = await access.unlock(req, file, password);
+    sendJson(res, 200, { ...library.present(file), inline: servedType(file.mime).inline }, headers);
   });
 
   router.on('DELETE', '/api/files/:slug', async ({ req, res, params }) => {

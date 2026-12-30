@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { buildCookie, readCookie } from './cookies.js';
 
 const COOKIE = 'box_token';
 const ONE_YEAR_SECONDS = 365 * 86400;
@@ -8,7 +9,7 @@ const hash = (token) => createHash('sha256').update(token).digest('hex');
 
 function presentedToken(req) {
   const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || '')?.[1];
-  const cookie = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(req.headers.cookie || '')?.[1];
+  const cookie = readCookie(req, COOKIE);
   const token = bearer || cookie;
   return token && TOKEN_PATTERN.test(token) ? token : null;
 }
@@ -26,6 +27,5 @@ export function identifyOrCreate(req) {
 }
 
 export function identityHeaders({ token }, secure) {
-  const cookie = `${COOKIE}=${token}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
-  return { 'set-cookie': cookie, 'x-box-token': token };
+  return { 'set-cookie': buildCookie(COOKIE, token, ONE_YEAR_SECONDS, secure), 'x-box-token': token };
 }

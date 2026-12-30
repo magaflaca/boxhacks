@@ -17,8 +17,8 @@ export function registerChunkedRoutes(router, { chunked, config, replies: { begi
 
   router.on('POST', '/api/uploads', async ({ req, res }) => {
     const identity = begin(req);
-    const { name, size, slug, expires } = await readJson(req);
-    const session = await chunked.open({ name, size, slug: slug || undefined, expires, owner: identity.owner });
+    const { name, size, slug, expires, password } = await readJson(req);
+    const session = await chunked.open({ name, size, slug: slug || undefined, expires, password, owner: identity.owner });
     replyJson(res, identity, {
       id: session.id,
       chunk_bytes: session.chunkBytes,

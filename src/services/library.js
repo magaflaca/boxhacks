@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import { fail } from '../core/errors.js';
 import { mimeOf } from '../core/mime.js';
+import { hashPassword } from '../core/passwords.js';
 import { assertSlug, randomSlug, splitName } from '../core/slugs.js';
 
 const TOUCH_INTERVAL_MS = 60_000;
@@ -39,12 +40,13 @@ export function createLibrary({ files, spool, drive, publicUrl, log }) {
     if (!(await release(slug))) slugTaken(slug);
   }
 
-  async function register({ storageId, size, filename, slug, ttlSeconds, owner }) {
+  async function register({ storageId, size, filename, slug, ttlSeconds, passwordHash = null, owner }) {
     const name = cleanName(filename);
     const ext = cleanExt(name);
     const row = {
       storage_id: storageId, name, ext, size, owner,
       mime: mimeOf(ext),
+      password_hash: passwordHash,
       now: now(),
       expires_at: now() + ttlSeconds * 1000,
     };
@@ -66,7 +68,14 @@ export function createLibrary({ files, spool, drive, publicUrl, log }) {
     const onlyCaseChanges = slug.toLowerCase() === file.slug.toLowerCase();
     if (!onlyCaseChanges) await assertAvailable(slug);
     if (!files.rename(file.storage_id, slug)) slugTaken(slug);
-    return files.bySlug(slug);
+  }
+
+  async function edit(file, { slug, password }) {
+    if (slug === undefined && password === undefined) fail(400, 'no_changes', 'Indica "slug", "password" o ambos.');
+    const passwordHash = await hashPassword(password);
+    if (slug !== undefined) await rename(file, slug);
+    if (password !== undefined) files.setPassword(file.storage_id, passwordHash);
+    return files.bySlug(slug ?? file.slug);
   }
 
   function find(requested) {
@@ -90,10 +99,11 @@ export function createLibrary({ files, spool, drive, publicUrl, log }) {
       name: file.name,
       size: file.size,
       mime: file.mime,
+      protected: Boolean(file.password_hash),
       created_at: new Date(file.created_at).toISOString(),
       expires_at: new Date(file.expires_at).toISOString(),
     };
   }
 
-  return { register, rename, assertAvailable, find, touch, ownedBy, destroy, present };
+  return { register, edit, assertAvailable, find, touch, ownedBy, destroy, present };
 }

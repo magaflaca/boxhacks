@@ -140,7 +140,7 @@ describe('api con disco local', () => {
   });
 });
 
-const pick = ({ storage_id, name, ext, mime, size, owner }) => ({ storage_id, name, ext, mime, size, owner });
+const pick = ({ storage_id, name, ext, mime, size, owner, password_hash }) => ({ storage_id, name, ext, mime, size, owner, password_hash });
 
 describe('api con drive', () => {
   test('sube cifrado, desaloja la cache local y sirve desde drive', async () => {
