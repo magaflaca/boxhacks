@@ -20,6 +20,10 @@ navegador / curl ──> nginx ──> servidor Node ──> disco local (spool 
   de Drive con un nombre opaco. Cada archivo tiene su clave, guardada envuelta con la clave maestra.
 - **Descarga**: se sirve desde el disco local mientras quepa en la caché. Si ya fue desalojado, se lee
   de Drive descifrando solo los bloques pedidos, así que los rangos (saltar en un vídeo) siguen funcionando.
+- **Contraseñas**: opcionales por archivo. Se guarda solo un hash scrypt con sal; el navegador recibe, al
+  acertar, una cookie firmada de 12 horas que deja de valer si la contraseña cambia. Tras 20 fallos en 15
+  minutos se bloquean los intentos de esa IP. Protegen el acceso, no cambian el cifrado: quien administra
+  el servidor puede leer los archivos.
 - **Limpieza**: un proceso borra lo caducado en disco y en Drive, y desaloja de la caché lo menos usado.
 
 Sin credenciales de Drive el servicio funciona igual, solo con el disco local.
@@ -45,12 +49,39 @@ import requests
 url = requests.put("https://box.hacks.win/foto.png", data=open("foto.png", "rb")).text.strip()
 ```
 
+### Archivos con contraseña
+
+La contraseña (de 4 a 128 caracteres) viaja en la cabecera `X-Box-Password`, en el campo `password` del
+formulario o en el JSON de `POST /api/uploads`. Nunca en la URL, que acaba en historiales y registros.
+
+```bash
+# Subir protegido
+curl -H "X-Box-Password: clave" -T video.mp4 https://box.hacks.win
+curl -F password=clave -F file=@video.mp4 https://box.hacks.win
+
+# Descargar: como contraseña Basic (el usuario da igual) o con la misma cabecera
+curl -u :clave -O https://box.hacks.win/video.mp4
+curl -H "X-Box-Password: clave" -O https://box.hacks.win/video.mp4
+
+# Poner, cambiar o quitar (null) en un archivo ya subido
+curl -X PATCH -H "Authorization: Bearer TOKEN" -d '{"password":"nueva"}' https://box.hacks.win/api/files/video
+```
+
+```python
+requests.put(url, data=archivo, headers={"X-Box-Password": "clave"})
+requests.get(enlace, auth=("", "clave"))
+```
+
+Sin contraseña la respuesta es 401 (`password_required`), con una incorrecta 401 (`wrong_password`) y
+tras demasiados fallos 429 (`rate_limited`). Cada archivo indica `"protected": true` o `false`.
+
 Para archivos grandes desde la terminal está el script `box.py` (solo biblioteca estándar de Python),
 que sube en partes paralelas por Cloudflare como la web:
 
 ```bash
 curl -O https://box.hacks.win/box.py
 python box.py video.mp4 --expires 1d
+python box.py video.mp4 --password -    # la pide sin mostrarla
 ```
 
 La primera subida devuelve un token (cabecera `X-Box-Token`, campo `token` en JSON y cookie en el
@@ -59,14 +90,15 @@ navegador). Enviándolo como `Authorization: Bearer <token>` las siguientes subi
 | Método y ruta | Qué hace |
 | --- | --- |
 | `PUT /<archivo>` o `PUT /api/files/<archivo>` | Sube el cuerpo de la petición. Admite `?slug=` y `?expires=`. |
-| `POST /` o `POST /api/files` | Sube por formulario (`file`, `slug`, `expires`). |
+| `POST /` o `POST /api/files` | Sube por formulario (`file`, `slug`, `expires`, `password`). |
 | `GET /<nombre>` | Descarga. Admite `Range` y `?dl` para forzar la descarga. |
 | `GET /api/files` | Lista los archivos del token. |
-| `GET /api/files/<nombre>` | Datos de un archivo. |
-| `PATCH /api/files/<nombre>` | Cambia el nombre del enlace con JSON `{"slug": "nuevo"}` (solo su token). El enlace anterior deja de funcionar. |
+| `GET /api/files/<nombre>` | Datos de un archivo. Si está protegido pide la contraseña, salvo a quien lo subió. |
+| `PATCH /api/files/<nombre>` | Cambia el enlace o la contraseña con JSON `{"slug"?, "password"?}` (solo su token). El enlace anterior deja de funcionar. |
+| `POST /api/files/<nombre>/unlock` | Comprueba `{"password"}` y entrega la cookie de acceso; lo usa la web. |
 | `DELETE /api/files/<nombre>` | Lo borra (solo su token). |
 | `GET /api/slugs/<nombre>` | Indica si un nombre está libre. |
-| `POST /api/uploads` | Abre una subida troceada. JSON `{name, size, slug?, expires?}`; responde `{id, chunk_bytes, chunks, upload_url}`. |
+| `POST /api/uploads` | Abre una subida troceada. JSON `{name, size, slug?, expires?, password?}`; responde `{id, chunk_bytes, chunks, upload_url}`. |
 | `PUT <upload_url>/api/uploads/<id>/chunks/<n>` | Envía la parte `n` (desde 0), en cualquier orden y en paralelo. |
 | `POST /api/uploads/<id>/complete` | Cierra la subida y devuelve el archivo, como un `PUT`. |
 | `DELETE /api/uploads/<id>` | Cancela una subida troceada. |
